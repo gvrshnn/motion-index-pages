@@ -21,7 +21,7 @@ const reelMessage = document.querySelector('#showreel-status');
 const reelProgress = document.querySelector('#showreel-progress');
 const reelFieldset = reelEditor.querySelector('fieldset');
 const reelTable = () => client.from('portfolio_showreel');
-const reelFieldsQuery = 'cover_path,video_path,video_url,published,revision';
+const reelFieldsQuery = 'video_path,video_url,published,revision';
 let reel = null;
 const blocksList = document.querySelector('#blocks');
 const blockTemplate = document.querySelector('#block-template');
@@ -298,7 +298,6 @@ function renderReel(record) {
   reelEditor.reset();
   reelFields.videoUrl.value = record.video_url || '';
   reelFields.published.checked = record.published;
-  reelEditor.querySelector('[data-current-cover]').hidden = !record.cover_path;
   reelEditor.querySelector('[data-current-video]').hidden = !record.video_path;
 }
 
@@ -316,29 +315,25 @@ reelEditor.addEventListener('submit', async event => {
   event.preventDefault();
   if (busy || !reel) return;
   const previous = reel;
-  const cover = reelFields.cover.files[0];
   const video = reelFields.video.files[0];
   const rawUrl = reelFields.videoUrl.value.trim();
   const url = httpsUrl(rawUrl);
   const published = reelFields.published.checked;
-  const removeCover = reelFields.removeCover.checked;
   const uploaded = [];
   setBusy(true);
   try {
     if (rawUrl && !url) throw new Error('Введите корректную HTTPS-ссылку на видео.');
     if (video && url && url !== previous.video_url) throw new Error('Выберите файл видео или укажите ссылку.');
     if (published && !video && !url && !previous.video_path) throw new Error('Добавьте видео для публикации.');
-    validateFile(cover, 'image');
     validateFile(video, 'video');
-    for (const file of [cover, video].filter(Boolean)) {
-      const path = 'showreel/' + crypto.randomUUID() + '.' + extension[file.type];
+    if (video) {
+      const path = 'showreel/' + crypto.randomUUID() + '.' + extension[video.type];
       uploaded.push(path);
       reelMessage.textContent = 'Загрузка медиа…';
-      await uploadMedia(file, path, reelProgress);
+      await uploadMedia(video, path, reelProgress);
     }
     const record = {
-      cover_path: cover ? uploaded[0] : removeCover ? null : previous.cover_path,
-      video_path: video ? uploaded.at(-1) : url ? null : previous.video_path,
+      video_path: uploaded[0] || (url ? null : previous.video_path),
       video_url: video ? null : url || null,
       published,
       revision: previous.revision + 1,
@@ -350,8 +345,7 @@ reelEditor.addEventListener('submit', async event => {
       throw new Error('Шоурил изменился в другой вкладке. Загружена актуальная версия.');
     }
     renderReel(saved);
-    const detached = [previous.cover_path, previous.video_path]
-      .filter(path => path !== saved.cover_path && path !== saved.video_path);
+    const detached = previous.video_path === saved.video_path ? [] : [previous.video_path];
     reelMessage.textContent = (published ? 'Шоурил опубликован.' : 'Настройки сохранены. Шоурил скрыт.')
       + await cleanMedia(detached);
   } catch (error) {

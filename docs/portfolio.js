@@ -91,36 +91,48 @@ void loadWork();
 async function loadShowreel() {
   try {
     const reel = checked(await client.from('portfolio_showreel')
-      .select('cover_path,video_path,video_url').eq('id', 1).eq('published', true).maybeSingle());
+      .select('video_path,video_url').eq('id', 1).eq('published', true).maybeSingle());
     if (!reel) return;
-    const urls = await mediaLinks([reel.cover_path, reel.video_path]).catch(() => new Map());
+    const urls = await mediaLinks([reel.video_path]).catch(() => new Map());
     const source = urls.get(reel.video_path) || httpsUrl(reel.video_url);
     if (!source) return;
 
     const section = document.querySelector('#showreel-template').content.firstElementChild.cloneNode(true);
     const trigger = section.querySelector('button');
-    const image = section.querySelector('img');
+    const preview = section.querySelector('video');
     const dialog = document.querySelector('#reel-dialog');
     const player = dialog.querySelector('video');
-    const cover = urls.get(reel.cover_path);
-    if (cover) {
-      image.src = cover;
-      image.hidden = false;
-      player.poster = cover;
-    }
-    player.addEventListener('loadedmetadata', () => {
-      if (!Number.isFinite(player.duration)) return;
-      const seconds = Math.floor(player.duration);
+    const previewLength = 4;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const stopPreview = () => {
+      preview.pause();
+      if (preview.currentTime > 0) preview.currentTime = 0;
+    };
+    section.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch' || reducedMotion.matches || dialog.open) return;
+      void preview.play().catch(() => {});
+    });
+    section.addEventListener('pointerleave', stopPreview);
+    preview.addEventListener('timeupdate', () => {
+      if (preview.currentTime >= previewLength) preview.currentTime = 0;
+    });
+    preview.addEventListener('loadedmetadata', () => {
+      if (!Number.isFinite(preview.duration)) return;
+      const seconds = Math.floor(preview.duration);
       const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
       section.querySelector('#reel-duration').textContent = minutes + ':' + String(seconds % 60).padStart(2, '0');
     }, { once: true });
-    player.src = source;
+    preview.loop = true;
+    preview.src = source;
     trigger.onclick = () => {
+      stopPreview();
+      if (!player.getAttribute('src')) player.src = source;
       dialog.showModal();
       void player.play().catch(() => {});
     };
     dialog.onclose = () => player.pause();
     for (const button of nav) button.addEventListener('click', () => {
+      stopPreview();
       if (dialog.open) dialog.close();
     });
     section.hidden = filters.firstElementChild?.getAttribute('aria-pressed') === 'false';
