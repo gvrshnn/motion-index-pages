@@ -98,7 +98,7 @@
   #about-copy { margin-left: 0; }
 }
 
-#work-intro { align-items: center; }
+#work-intro { align-items: flex-end; align-items: last baseline; }
 #work-title { white-space: pre-line; overflow-wrap: anywhere; }
 #work-intro .work-heading { min-width: 0; }
 .home-contacts {
