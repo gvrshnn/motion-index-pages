@@ -1,3 +1,2 @@
-// Use the project's public URL and publishable key. These values are visible to visitors.
-export const supabaseUrl = '';
-export const supabasePublishableKey = '';
+export const supabaseUrl = "https://mbhharbhlcjvuggpfusu.supabase.co";
+export const supabasePublishableKey = "sb_publishable_HjyZjxff744ETTkknKypoA_r2yWpJgS";

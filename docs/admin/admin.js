@@ -2,6 +2,9 @@ import { bucketName, caseFields, checked, client, ensureAdmin, httpsUrl, media, 
 import { supabaseUrl } from '../config.js';
 
 const login = document.querySelector('#login');
+const loginSubmit = login.querySelector('button[type=submit], button:not([type])');
+const firstLogin = document.querySelector('#first-login');
+let registering = false;
 const workspace = document.querySelector('#workspace');
 const status = document.querySelector('#status');
 const logout = document.querySelector('#logout');
@@ -12,6 +15,10 @@ const remove = document.querySelector('#delete');
 const message = document.querySelector('#editor-status');
 const progress = document.querySelector('#progress');
 const fields = editor.elements;
+const blocksList = document.querySelector('#blocks');
+const blockTemplate = document.querySelector('#block-template');
+const addBlockButton = document.querySelector('#add-block');
+const blockState = new WeakMap();
 const maxFileSize = 50 * 1024 * 1024;
 const chunkSize = 6 * 1024 * 1024;
 const extension = {
@@ -57,7 +64,6 @@ async function loadProjects() {
 
 function openEditor(project = null, focus = true) {
   current = project || { id: crypto.randomUUID() };
-  const id = current.id;
   pending = new Map();
   editor.reset();
   editor.hidden = false;
@@ -66,6 +72,10 @@ function openEditor(project = null, focus = true) {
   remove.hidden = !project;
   for (const key of ['title', 'category', 'summary', 'description']) fields[key].value = project?.[key] || '';
   fields.videoUrl.value = project?.video_url || '';
+  fields.sortOrder.value = project?.sort_order ?? Math.min(999999, Math.max(0, ...projects.map(item => item.sort_order)) + 1);
+  blocksList.replaceChildren();
+  for (const block of project?.blocks || []) appendBlock(block);
+  addBlockButton.disabled = blocksList.childElementCount >= 24;
   const mediaPaths = [project?.cover_path, project?.video_path];
   for (const [index, kind] of ['cover', 'video'].entries()) {
     const section = editor.querySelector('[data-media="' + kind + '"]');
@@ -74,7 +84,7 @@ function openEditor(project = null, focus = true) {
   }
   if (mediaPaths.some(Boolean)) {
     void mediaLinks(mediaPaths).then(urls => {
-      if (current?.id !== id) return;
+      if (current !== project) return;
       for (const [index, kind] of ['cover', 'video'].entries()) {
         const url = urls.get(mediaPaths[index]);
         if (url) editor.querySelector('[data-media="' + kind + '"] a').href = url;
@@ -113,19 +123,46 @@ async function initialize() {
   }
 }
 
+function setRegistration(value) {
+  registering = value;
+  loginSubmit.textContent = value ? 'Создать аккаунт' : 'Войти';
+  firstLogin.textContent = value ? 'Уже есть аккаунт' : 'Первый вход';
+  login.elements.password.autocomplete = value ? 'new-password' : 'current-password';
+  login.elements.password.minLength = value ? 8 : 0;
+  login.elements.password.placeholder = value ? 'Минимум 8 символов' : '';
+}
+
+firstLogin.onclick = () => {
+  setRegistration(!registering);
+  status.textContent = registering ? 'Используйте почту, для которой настроен доступ к портфолио.' : '';
+};
+
 login.addEventListener('submit', async event => {
   event.preventDefault();
   const values = new FormData(login);
-  const submit = login.querySelector('button');
-  submit.disabled = true;
+  const credentials = { email: values.get('email').trim(), password: values.get('password') };
+  loginSubmit.disabled = firstLogin.disabled = true;
   try {
-    checked(await client.auth.signInWithPassword({ email: values.get('email').trim(), password: values.get('password') }));
-    login.reset();
-    await initialize();
-  } catch {
-    status.textContent = 'Не удалось войти. Проверьте почту и пароль.';
+    if (registering) {
+      const result = checked(await client.auth.signUp({
+        ...credentials,
+        options: { emailRedirectTo: new URL('./', location.href).href },
+      }));
+      login.elements.password.value = '';
+      setRegistration(false);
+      if (result.session) await initialize();
+      else status.textContent = 'Подтвердите почту по ссылке из письма, затем вернитесь сюда и войдите.';
+    } else {
+      checked(await client.auth.signInWithPassword(credentials));
+      login.reset();
+      await initialize();
+    }
+  } catch (error) {
+    status.textContent = error.code === 'email_not_confirmed'
+      ? 'Подтвердите почту по ссылке из письма, затем войдите снова.'
+      : (registering ? 'Не удалось создать аккаунт. ' + error.message : 'Не удалось войти. Проверьте почту и пароль.');
   } finally {
-    submit.disabled = false;
+    loginSubmit.disabled = firstLogin.disabled = false;
   }
 });
 
@@ -138,6 +175,57 @@ logout.onclick = async () => {
   }
 };
 addCase.onclick = () => openEditor();
+
+function blockField(block, key) {
+  return block.querySelector('[data-block-field="' + key + '"]');
+}
+
+function appendBlock(data = {}) {
+  const block = blockTemplate.content.firstElementChild.cloneNode(true);
+  blockState.set(block, { ...data, key: crypto.randomUUID() });
+  blockField(block, 'title').value = data.title || '';
+  blockField(block, 'text').value = data.text || '';
+  const existing = block.querySelector('[data-existing]');
+  if (data.path) {
+    existing.hidden = false;
+    void mediaLinks([data.path]).then(urls => {
+      const url = urls.get(data.path);
+      if (url) existing.querySelector('a').href = url;
+    }).catch(() => {});
+  }
+  block.querySelector('[data-remove-block]').onclick = () => {
+    block.remove();
+    addBlockButton.disabled = false;
+  };
+  blocksList.append(block);
+  addBlockButton.disabled = blocksList.childElementCount >= 24;
+  return block;
+}
+
+addBlockButton.onclick = () => blockField(appendBlock(), 'title').focus();
+
+async function buildBlocks() {
+  const specifications = [...blocksList.children].map(element => {
+    const original = blockState.get(element);
+    const file = blockField(element, 'file').files[0];
+    const title = blockField(element, 'title').value.trim();
+    const text = blockField(element, 'text').value.trim();
+    const keep = !blockField(element, 'removeMedia').checked;
+    if (file) validateFile(file, file.type.split('/')[0]);
+    return { original, title, text, file, keep };
+  });
+  const result = [];
+  for (const { original, title, text, file, keep } of specifications) {
+    const path = await stageFile(file, original.key) || (keep ? original.path : null) || null;
+    const kind = file ? file.type.split('/')[0] : (path ? original.kind : null);
+    if (title || text || path) result.push({ title, text, path, kind });
+  }
+  return result;
+}
+
+function recordPaths(record) {
+  return [record.cover_path, record.video_path, ...(record.blocks || []).map(block => block.path)].filter(Boolean);
+}
 
 function validateFile(file, family) {
   if (!file) return;
@@ -174,7 +262,7 @@ async function stageFile(file, kind) {
   const previous = pending.get(kind);
   if (previous?.file === file) return previous.path;
   const path = current.id + '/' + crypto.randomUUID() + '.' + extension[file.type];
-  message.textContent = kind === 'cover' ? 'Загрузка обложки…' : 'Загрузка видео…';
+  message.textContent = 'Загрузка медиа…';
   if (file.size > chunkSize) await uploadResumable(file, path);
   else checked(await media.upload(path, file));
   pending.set(kind, { file, path });
@@ -220,6 +308,8 @@ editor.addEventListener('submit', async event => {
       cover_path: coverPath || null,
       video_path: videoPath || null,
       video_url: videoUrl || null,
+      sort_order: Number(fields.sortOrder.value),
+      blocks: await buildBlocks(),
       published,
     };
     message.textContent = 'Сохранение…';
@@ -229,10 +319,11 @@ editor.addEventListener('submit', async event => {
       : cases.insert(record);
     const saved = checked(await update.select(caseFields).maybeSingle());
     if (!saved) throw new Error('Кейс изменился в другой вкладке. Обновите страницу.');
-    const paths = [original.cover_path, original.video_path, ...[...pending.values()].map(item => item.path)];
+    const paths = [...recordPaths(original), ...[...pending.values()].map(item => item.path)];
     projects = [saved, ...projects.filter(project => project.id !== saved.id)];
     openEditor(saved, false);
-    const warning = await cleanMedia(paths.filter(path => path !== saved.cover_path && path !== saved.video_path));
+    const retained = new Set(recordPaths(saved));
+    const warning = await cleanMedia(paths.filter(path => !retained.has(path)));
     message.textContent = (published ? 'Кейс опубликован.' : 'Черновик сохранён.') + warning;
   } catch (error) {
     message.textContent = error.message || 'Не удалось сохранить кейс.';
@@ -250,7 +341,7 @@ remove.onclick = async () => {
     const removed = checked(await client.from('portfolio_cases').delete()
       .eq('id', project.id).eq('revision', project.revision).select('id').maybeSingle());
     if (!removed) throw new Error('Кейс уже изменён или удалён. Обновите страницу.');
-    const warning = await cleanMedia([project.cover_path, project.video_path, ...[...pending.values()].map(item => item.path)]);
+    const warning = await cleanMedia([...recordPaths(project), ...[...pending.values()].map(item => item.path)]);
     projects = projects.filter(item => item.id !== project.id);
     current = null;
     pending.clear();

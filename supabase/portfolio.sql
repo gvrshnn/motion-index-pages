@@ -1,21 +1,37 @@
-begin;
+create schema if not exists portfolio_private;
+revoke all on schema portfolio_private from public, anon, authenticated;
+grant usage on schema portfolio_private to authenticated;
 
 create table if not exists public.portfolio_admins (
   user_id uuid primary key references auth.users(id) on delete cascade
 );
+create table if not exists portfolio_private.admin_emails (
+  email text primary key check (email = lower(btrim(email)))
+);
+alter table portfolio_private.admin_emails enable row level security;
 alter table public.portfolio_admins enable row level security;
 revoke all on public.portfolio_admins from public, anon, authenticated;
 
-create or replace function public.is_portfolio_admin()
+create or replace function portfolio_private.is_portfolio_admin()
 returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
   select exists (
     select 1 from public.portfolio_admins where user_id = (select auth.uid())
+  ) or exists (
+    select 1 from auth.users as u
+    join portfolio_private.admin_emails as a on a.email = lower(u.email)
+    where u.id = (select auth.uid()) and u.email_confirmed_at is not null
   );
 $$;
 
+revoke all on function portfolio_private.is_portfolio_admin() from public, anon, authenticated;
+grant execute on function portfolio_private.is_portfolio_admin() to authenticated;
+create or replace function public.is_portfolio_admin()
+returns boolean language sql stable security invoker
+set search_path = ''
+as $$ select portfolio_private.is_portfolio_admin(); $$;
 revoke all on function public.is_portfolio_admin() from public, anon, authenticated;
 grant execute on function public.is_portfolio_admin() to authenticated;
 
@@ -121,7 +137,3 @@ using (
   )
 );
 
-commit;
-
--- After creating a user in Authentication → Users, copy their ID and run:
--- insert into public.portfolio_admins (user_id) values ('USER_UUID') on conflict do nothing;

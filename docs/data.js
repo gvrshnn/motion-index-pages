@@ -1,10 +1,6 @@
 import { supabaseUrl, supabasePublishableKey } from './config.js';
 
-export const configured = Boolean(supabaseUrl && supabasePublishableKey);
-export const client = configured
-  ? window.supabase?.createClient(supabaseUrl, supabasePublishableKey)
-  : null;
-
+export const client = window.supabase?.createClient(supabaseUrl, supabasePublishableKey);
 export const bucketName = 'case-media';
 export const media = client?.storage.from(bucketName);
 
@@ -22,6 +18,18 @@ export function httpsUrl(value) {
   }
 }
 
+export function make(parent, tag, content = '', className = '') {
+  const element = document.createElement(tag);
+  element.textContent = content;
+  element.className = className;
+  parent.append(element);
+  return element;
+}
+
+export function categories(value) {
+  return [...new Set(value.split(',').map(item => item.trim()).filter(Boolean))];
+}
+
 export async function mediaLinks(paths) {
   const unique = [...new Set(paths.filter(Boolean))];
   if (!unique.length) return new Map();
@@ -33,4 +41,4 @@ export async function ensureAdmin() {
   return checked(await client.rpc('is_portfolio_admin')) === true;
 }
 
-export const caseFields = 'id,title,category,summary,description,cover_path,video_path,video_url,published,revision';
+export const caseFields = 'id,title,category,summary,description,cover_path,video_path,video_url,blocks,sort_order,published,revision';

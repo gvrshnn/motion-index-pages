@@ -1,42 +1,45 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>German Vershinin — Motion Index</title>
-  <link rel="stylesheet" href="./style.css">
-  <link rel="icon" href="./favicon.webp" type="image/webp">
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script type="module" src="./portfolio.js"></script>
-</head>
-<body>
-  <header>
-    <a class="brand" href="./"><span class="mark" aria-hidden="true">✳</span>German Vershinin</a>
-    <nav aria-label="Navigation">
-      <button type="button" aria-pressed="true" data-view="work">Work</button>
-      <button type="button" aria-pressed="false" data-view="about">About</button>
-    </nav>
-  </header>
-  <main>
-    <section id="work">
-      <div class="intro"><h1>Motion Index</h1></div>
-      <div class="filters" aria-label="Project categories" hidden></div>
-      <div class="grid"></div>
-      <p class="meta status" role="status">Loading projects…</p>
-    </section>
-    <section id="about" hidden>
-      <div class="intro"><h1>About</h1></div>
-      <div class="about"><p>German Vershinin<br>Motion designer</p></div>
-    </section>
-    <article id="case" class="case" hidden>
-      <a class="meta" href="./">← All work</a>
-      <p class="meta category"></p>
-      <h1></h1>
-      <p class="description"></p>
-      <div class="media"></div>
-      <p class="meta" role="status"></p>
-    </article>
-  </main>
-  <footer><span>German Vershinin</span><span>Motion design</span></footer>
-</body>
-</html>
+<!DOCTYPE html><html lang="ru"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>German Vershinin — Motion Index</title><script>
+      (() => {
+        const key = 'motion-index-theme';
+        const system = matchMedia('(prefers-color-scheme: dark)');
+        const root = document.documentElement;
+        const getSaved = () => {
+          try {
+            const saved = localStorage.getItem(key);
+            return saved === 'light' || saved === 'dark' ? saved : null;
+          } catch {
+            return null;
+          }
+        };
+
+        let preferred = getSaved();
+        const apply = () => {
+          const theme = preferred || (system.matches ? 'dark' : 'light');
+          root.dataset.theme = theme;
+          document.querySelectorAll('.theme-toggle').forEach(button => {
+            button.setAttribute('aria-pressed', String(theme === 'dark'));
+          });
+        };
+
+        apply();
+        system.addEventListener('change', apply);
+        document.addEventListener('DOMContentLoaded', apply, { once: true });
+        window.addEventListener('storage', (event) => {
+          if (event.key !== key && event.key !== null) return;
+          preferred = getSaved();
+          apply();
+        });
+        document.addEventListener('click', (event) => {
+          if (!event.target.closest('.theme-toggle')) return;
+          preferred = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          try {
+            localStorage.setItem(key, preferred);
+          } catch {
+            // Apply the theme for this page when the browser blocks storage.
+          }
+          apply();
+        });
+      })();
+    </script><link rel="stylesheet" href="./work.css"><link rel="stylesheet" href="./theme.css"><style>.brand-home[data-astro-cid-ixkfp5nq]{display:inline-flex;align-items:center;gap:10px;color:inherit;font-size:clamp(16px,2.25vw,21px);font-weight:700;letter-spacing:-.045em;text-decoration:none}img[data-astro-cid-ixkfp5nq]{display:block;inline-size:clamp(28px,3.5vw,34px);block-size:auto;flex:none}.brand-home[data-astro-cid-ixkfp5nq]:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+</style><link rel="icon" href="./favicon.webp" type="image/webp"></head> <body> <header> <a class="brand-home" href="./" aria-label="German Vershinin — главная" data-astro-cid-ixkfp5nq> <img src="./favicon.webp" width="34" height="34" alt="" data-astro-cid-ixkfp5nq> <span data-astro-cid-ixkfp5nq>German Vershinin</span> </a>  <script type="module">const i=matchMedia("(prefers-reduced-motion: reduce)");for(const e of document.querySelectorAll(".brand-home")){const t=e.querySelector("img");if(!t)continue;let n;const r=()=>{i.matches||n?.playState==="running"||(n=t.animate([{transform:"rotate(0turn)"},{transform:"rotate(1turn)"}],{duration:760,easing:"cubic-bezier(.55, 0, .45, 1)"}))};e.addEventListener("pointerenter",o=>{o.pointerType!=="touch"&&r()}),e.addEventListener("focus",()=>{e.matches(":focus-visible")&&r()})}</script> <nav aria-label="Navigation"> <button aria-pressed="true" data-view="work">Work</button> <button aria-pressed="false" data-view="about">About</button> <button type="button" class="theme-toggle" aria-label="Тёмная тема" aria-pressed="false" title="Переключить тему"> <span class="theme-moon" aria-hidden="true">☾</span> <span class="theme-sun" aria-hidden="true">☀</span> </button> </nav> </header> <main> <div class="intro"> <h1 class="work-heading"> <span id="work-title">Превращаю идеи<br>в движение.</span> <span id="about-title" hidden>About</span> </h1> <span class="meta" id="note" hidden></span> </div> <section id="work"><div class="filters" aria-label="Project categories" hidden></div><div class="grid"></div><p class="meta empty-work" role="status">Загрузка работ…</p></section> <section id="about" class="about" hidden><p>German Vershinin<br>Motion designer</p></section> </main> <footer><span>German Vershinin</span><span>Motion design</span></footer> <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+<script type="module" src="./portfolio.js"></script> </body></html>
