@@ -1,4 +1,4 @@
-import { categories, checked, client, make, mediaLinks } from './data.js';
+import { categories, checked, client, httpsUrl, make, mediaLinks } from './data.js';
 
 const work = document.querySelector('#work');
 const about = document.querySelector('#about');
@@ -83,3 +83,40 @@ async function loadWork() {
 }
 
 void loadWork();
+
+async function loadShowreel() {
+  try {
+    const reel = checked(await client.from('portfolio_showreel')
+      .select('cover_path,video_path,video_url').eq('id', 1).eq('published', true).maybeSingle());
+    if (!reel) return;
+    const urls = await mediaLinks([reel.cover_path, reel.video_path]).catch(() => new Map());
+    const source = urls.get(reel.video_path) || httpsUrl(reel.video_url);
+    if (!source) return;
+
+    const section = document.querySelector('#showreel');
+    const trigger = section.querySelector('button');
+    const image = trigger.querySelector('img');
+    const dialog = document.querySelector('#reel-dialog');
+    const player = dialog.querySelector('video');
+    const cover = urls.get(reel.cover_path);
+    if (cover) {
+      image.src = cover;
+      image.hidden = false;
+      player.poster = cover;
+    }
+    trigger.onclick = () => {
+      if (!player.getAttribute('src')) player.src = source;
+      dialog.showModal();
+      void player.play().catch(() => {});
+    };
+    dialog.onclose = () => player.pause();
+    for (const button of nav) button.addEventListener('click', () => {
+      if (dialog.open) dialog.close();
+    });
+    section.hidden = false;
+  } catch {
+    // The works and About remain available if the showreel cannot load.
+  }
+}
+
+void loadShowreel();

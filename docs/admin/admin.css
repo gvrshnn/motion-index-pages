@@ -38,3 +38,8 @@ input,textarea{background:var(--canvas)}
 .block-heading{justify-content:space-between}
 .block-heading h2{font-size:20px;margin:12px 0}
 .block{padding:16px;border:1px solid var(--line);margin:0 0 12px}
+
+#showreel-settings{margin-bottom:24px;padding:14px 16px;border:1px solid var(--line)}
+#showreel-settings summary{cursor:pointer;font-size:20px;font-weight:700}
+#showreel-editor{max-width:640px;margin-top:16px}
+#showreel-status:empty{display:none}

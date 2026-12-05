@@ -15,6 +15,14 @@ const remove = document.querySelector('#delete');
 const message = document.querySelector('#editor-status');
 const progress = document.querySelector('#progress');
 const fields = editor.elements;
+const reelEditor = document.querySelector('#showreel-editor');
+const reelFields = reelEditor.elements;
+const reelMessage = document.querySelector('#showreel-status');
+const reelProgress = document.querySelector('#showreel-progress');
+const reelFieldset = reelEditor.querySelector('fieldset');
+const reelTable = () => client.from('portfolio_showreel');
+const reelFieldsQuery = 'cover_path,video_path,video_url,published,revision';
+let reel = null;
 const blocksList = document.querySelector('#blocks');
 const blockTemplate = document.querySelector('#block-template');
 const addBlockButton = document.querySelector('#add-block');
@@ -33,6 +41,7 @@ let busy = false;
 function setBusy(value) {
   busy = value;
   editor.querySelector('fieldset').disabled = value;
+  reelFieldset.disabled = value || !reel;
   addCase.disabled = logout.disabled = value;
   for (const button of projectList.querySelectorAll('button')) button.disabled = value;
 }
@@ -117,7 +126,7 @@ async function initialize() {
     }
     login.hidden = true;
     logout.hidden = workspace.hidden = false;
-    await loadProjects();
+    await Promise.all([loadProjects(), loadReel()]);
   } catch (error) {
     status.textContent = error.message || 'Не удалось открыть админку.';
   }
@@ -233,14 +242,14 @@ function validateFile(file, family) {
   if (file.size > maxFileSize) throw new Error('Файл больше 50 МБ. Для видео можно указать прямую HTTPS-ссылку.');
 }
 
-async function uploadResumable(file, path) {
+async function uploadResumable(file, path, indicator = progress) {
   const { Upload } = await import('https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm');
   const { session } = checked(await client.auth.getSession());
   if (!session) throw new Error('Сессия истекла. Войдите снова.');
   const host = new URL(supabaseUrl);
   if (host.hostname.endsWith('.supabase.co')) host.hostname = host.hostname.replace('.supabase.co', '.storage.supabase.co');
-  progress.hidden = false;
-  progress.value = 0;
+  indicator.hidden = false;
+  indicator.value = 0;
   await new Promise((resolve, reject) => {
     const upload = new Upload(file, {
       endpoint: new URL('/storage/v1/upload/resumable', host).href,
@@ -249,12 +258,17 @@ async function uploadResumable(file, path) {
       chunkSize,
       retryDelays: [0, 1000, 3000, 5000],
       removeFingerprintOnSuccess: true,
-      onProgress: (sent, total) => { progress.value = sent / total * 100; },
+      onProgress: (sent, total) => { indicator.value = sent / total * 100; },
       onSuccess: resolve,
       onError: reject,
     });
     upload.start();
   });
+}
+
+async function uploadMedia(file, path, indicator) {
+  if (file.size > chunkSize) await uploadResumable(file, path, indicator);
+  else checked(await media.upload(path, file));
 }
 
 async function stageFile(file, kind) {
@@ -263,8 +277,7 @@ async function stageFile(file, kind) {
   if (previous?.file === file) return previous.path;
   const path = current.id + '/' + crypto.randomUUID() + '.' + extension[file.type];
   message.textContent = 'Загрузка медиа…';
-  if (file.size > chunkSize) await uploadResumable(file, path);
-  else checked(await media.upload(path, file));
+  await uploadMedia(file, path);
   pending.set(kind, { file, path });
   return path;
 }
@@ -279,6 +292,76 @@ async function cleanMedia(paths) {
     return ' Файлы предыдущей версии остались в хранилище.';
   }
 }
+
+function renderReel(record) {
+  reel = record;
+  reelEditor.reset();
+  reelFields.videoUrl.value = record.video_url || '';
+  reelFields.published.checked = record.published;
+  reelEditor.querySelector('[data-current-cover]').hidden = !record.cover_path;
+  reelEditor.querySelector('[data-current-video]').hidden = !record.video_path;
+}
+
+async function loadReel() {
+  try {
+    renderReel(checked(await reelTable().select(reelFieldsQuery).eq('id', 1).single()));
+    reelFieldset.disabled = busy;
+    reelMessage.textContent = '';
+  } catch {
+    reelMessage.textContent = 'Не удалось загрузить настройки шоурила. Обновите страницу.';
+  }
+}
+
+reelEditor.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || !reel) return;
+  const previous = reel;
+  const cover = reelFields.cover.files[0];
+  const video = reelFields.video.files[0];
+  const rawUrl = reelFields.videoUrl.value.trim();
+  const url = httpsUrl(rawUrl);
+  const published = reelFields.published.checked;
+  const removeCover = reelFields.removeCover.checked;
+  const uploaded = [];
+  setBusy(true);
+  try {
+    if (rawUrl && !url) throw new Error('Введите корректную HTTPS-ссылку на видео.');
+    if (video && url && url !== previous.video_url) throw new Error('Выберите файл видео или укажите ссылку.');
+    if (published && !video && !url && !previous.video_path) throw new Error('Добавьте видео для публикации.');
+    validateFile(cover, 'image');
+    validateFile(video, 'video');
+    for (const file of [cover, video].filter(Boolean)) {
+      const path = 'showreel/' + crypto.randomUUID() + '.' + extension[file.type];
+      uploaded.push(path);
+      reelMessage.textContent = 'Загрузка медиа…';
+      await uploadMedia(file, path, reelProgress);
+    }
+    const record = {
+      cover_path: cover ? uploaded[0] : removeCover ? null : previous.cover_path,
+      video_path: video ? uploaded.at(-1) : url ? null : previous.video_path,
+      video_url: video ? null : url || null,
+      published,
+      revision: previous.revision + 1,
+    };
+    const saved = checked(await reelTable().update(record).eq('id', 1)
+      .eq('revision', previous.revision).select(reelFieldsQuery).maybeSingle());
+    if (!saved) {
+      await loadReel();
+      throw new Error('Шоурил изменился в другой вкладке. Загружена актуальная версия.');
+    }
+    renderReel(saved);
+    const detached = [previous.cover_path, previous.video_path]
+      .filter(path => path !== saved.cover_path && path !== saved.video_path);
+    reelMessage.textContent = (published ? 'Шоурил опубликован.' : 'Настройки сохранены. Шоурил скрыт.')
+      + await cleanMedia(detached);
+  } catch (error) {
+    await cleanMedia(uploaded);
+    reelMessage.textContent = error.message || 'Не удалось сохранить шоурил.';
+  } finally {
+    reelProgress.hidden = true;
+    setBusy(false);
+  }
+});
 
 editor.addEventListener('submit', async event => {
   event.preventDefault();
