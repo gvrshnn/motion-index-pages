@@ -23,7 +23,27 @@ function show(view) {
   for (const button of nav) button.setAttribute('aria-pressed', button.dataset.view === view);
 }
 for (const button of nav) button.onclick = () => show(button.dataset.view);
-reveal(document.querySelector('#work-intro h1'), { heading: true });
+const workHeading = workIntro.querySelector('h1');
+const workTitle = document.querySelector('#work-title');
+reveal(workHeading, { heading: true });
+
+const titleMotion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+workHeading.addEventListener('pointermove', event => {
+  if (!titleMotion.matches || event.pointerType !== 'mouse') return;
+  const bounds = workHeading.getBoundingClientRect();
+  const x = (event.clientX - bounds.left) / bounds.width - .5;
+  const y = (event.clientY - bounds.top) / bounds.height - .5;
+  workTitle.style.setProperty('--title-shift-x', (x * 18).toFixed(2) + 'px');
+  workTitle.style.setProperty('--title-shift-y', (y * 14).toFixed(2) + 'px');
+  workTitle.style.setProperty('--title-angle', (x * 1.4).toFixed(2) + 'deg');
+});
+function resetTitleMotion() {
+  workTitle.style.removeProperty('--title-shift-x');
+  workTitle.style.removeProperty('--title-shift-y');
+  workTitle.style.removeProperty('--title-angle');
+}
+workHeading.addEventListener('pointerleave', resetTitleMotion);
+titleMotion.addEventListener('change', resetTitleMotion);
 
 function renderTile(project, index, cover) {
   const tile = make(grid, 'figure', '', 'tile');
@@ -68,7 +88,9 @@ function renderFilters(values) {
     button.onclick = () => {
       for (const item of filters.children) item.setAttribute('aria-pressed', item === button);
       for (const tile of grid.querySelectorAll('[data-category]')) {
+        const wasHidden = tile.hidden;
         tile.hidden = value !== null && !categories(tile.dataset.category).includes(value);
+        if (wasHidden && !tile.hidden) revealOnScroll(tile);
       }
       const reelTile = grid.querySelector('#showreel');
       if (reelTile) reelTile.hidden = value !== null;
