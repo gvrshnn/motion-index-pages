@@ -67,10 +67,6 @@
 .empty-work { min-height: 34vh; padding-block: 1.5rem; }
 .empty-work:empty { display: none; }
 
-#showreel{margin:0 0 clamp(20px,4vw,48px)}
-#open-reel{display:block;width:100%;position:relative;padding:0;border:1px solid var(--line);background:var(--pill);color:var(--pill-label);overflow:hidden;text-align:left}
-#open-reel img{display:block;width:100%;aspect-ratio:16/7;object-fit:cover}
-#open-reel>span{display:inline-flex;align-items:center;gap:12px;padding:11px 16px;font-weight:700}
-#open-reel:has(img:not([hidden]))>span{position:absolute;bottom:clamp(12px,3vw,32px);left:clamp(12px,3vw,32px);color:white;background:#151515;border-radius:30px}
+#showreel .frame{background:#080808;overflow:hidden}
+#open-reel{padding:0;border:0;background:transparent}
 #open-reel:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media(max-width:700px){#open-reel img{aspect-ratio:16/9}}

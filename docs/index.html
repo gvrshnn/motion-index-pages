@@ -42,15 +42,13 @@
       })();
     </script><link rel="stylesheet" href="./work.css"><link rel="stylesheet" href="./theme.css"><style>.brand-home[data-astro-cid-ixkfp5nq]{display:inline-flex;align-items:center;gap:10px;color:inherit;font-size:clamp(16px,2.25vw,21px);font-weight:700;letter-spacing:-.045em;text-decoration:none}img[data-astro-cid-ixkfp5nq]{display:block;inline-size:clamp(28px,3.5vw,34px);block-size:auto;flex:none}.brand-home[data-astro-cid-ixkfp5nq]:focus-visible{outline:2px solid var(--accent);outline-offset:5px}
 </style><link rel="icon" href="./favicon.webp" type="image/webp"></head> <body> <header> <a class="brand-home" href="./" aria-label="German Vershinin — главная" data-astro-cid-ixkfp5nq> <img src="./favicon.webp" width="34" height="34" alt="" data-astro-cid-ixkfp5nq> <span data-astro-cid-ixkfp5nq>German Vershinin</span> </a>  <script type="module">const i=matchMedia("(prefers-reduced-motion: reduce)");for(const e of document.querySelectorAll(".brand-home")){const t=e.querySelector("img");if(!t)continue;let n;const r=()=>{i.matches||n?.playState==="running"||(n=t.animate([{transform:"rotate(0turn)"},{transform:"rotate(1turn)"}],{duration:760,easing:"cubic-bezier(.55, 0, .45, 1)"}))};e.addEventListener("pointerenter",o=>{o.pointerType!=="touch"&&r()}),e.addEventListener("focus",()=>{e.matches(":focus-visible")&&r()})}</script> <nav aria-label="Navigation"> <button aria-pressed="true" data-view="work">Work</button> <button aria-pressed="false" data-view="about">About</button> <button type="button" class="theme-toggle" aria-label="Тёмная тема" aria-pressed="false" title="Переключить тему"> <span class="theme-moon" aria-hidden="true">☾</span> <span class="theme-sun" aria-hidden="true">☀</span> </button> </nav> </header> <main> <div class="intro"> <h1 class="work-heading"> <span id="work-title">Превращаю идеи<br>в движение.</span> <span id="about-title" hidden>About</span> </h1> <span class="meta" id="note" hidden></span> </div> <section id="work">
-  <div id="showreel" hidden>
-    <button id="open-reel" type="button" aria-haspopup="dialog">
-      <img alt="" hidden>
-      <span>Смотреть шоурил <span aria-hidden="true">▶</span></span>
-    </button>
-  </div>
   <dialog id="reel-dialog" aria-labelledby="reel-title">
     <div class="player-bar"><span id="reel-title">Шоурил</span><form method="dialog"><button autofocus>Закрыть</button></form></div>
-    <video id="full-reel" controls playsinline preload="none"></video>
+    <video id="full-reel" controls playsinline preload="metadata"></video>
   </dialog>
-  <div class="filters" aria-label="Project categories" hidden></div><div class="grid"></div><p class="meta empty-work" role="status">Загрузка работ…</p></section> <section id="about" class="about" hidden><p>German Vershinin<br>Motion designer</p></section> </main> <footer><span>German Vershinin</span><span>Motion design</span></footer> <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+  <div class="filters" aria-label="Project categories" hidden></div><div class="grid"></div><template id="showreel-template"><figure class="tile" id="showreel">
+      <div class="frame"><img alt="" hidden><span class="num">▶ PLAY</span></div>
+      <figcaption class="caption"><strong>Showreel</strong><span id="reel-duration" class="meta"></span></figcaption>
+      <button id="open-reel" class="case-link" type="button" aria-label="Смотреть шоурил" aria-haspopup="dialog"></button>
+    </figure></template><p class="meta empty-work" role="status">Загрузка работ…</p></section> <section id="about" class="about" hidden><p>German Vershinin<br>Motion designer</p></section> </main> <footer><span>German Vershinin</span><span>Motion design</span></footer> <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script type="module" src="./portfolio.js"></script> </body></html>

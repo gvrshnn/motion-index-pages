@@ -60,7 +60,11 @@ function renderFilters(values) {
     button.setAttribute('aria-pressed', value === null);
     button.onclick = () => {
       for (const item of filters.children) item.setAttribute('aria-pressed', item === button);
-      for (const tile of grid.children) tile.hidden = value !== null && !categories(tile.dataset.category).includes(value);
+      for (const tile of grid.querySelectorAll('[data-category]')) {
+        tile.hidden = value !== null && !categories(tile.dataset.category).includes(value);
+      }
+      const reelTile = grid.querySelector('#showreel');
+      if (reelTile) reelTile.hidden = value !== null;
     };
   }
 }
@@ -93,9 +97,9 @@ async function loadShowreel() {
     const source = urls.get(reel.video_path) || httpsUrl(reel.video_url);
     if (!source) return;
 
-    const section = document.querySelector('#showreel');
+    const section = document.querySelector('#showreel-template').content.firstElementChild.cloneNode(true);
     const trigger = section.querySelector('button');
-    const image = trigger.querySelector('img');
+    const image = section.querySelector('img');
     const dialog = document.querySelector('#reel-dialog');
     const player = dialog.querySelector('video');
     const cover = urls.get(reel.cover_path);
@@ -104,8 +108,14 @@ async function loadShowreel() {
       image.hidden = false;
       player.poster = cover;
     }
+    player.addEventListener('loadedmetadata', () => {
+      if (!Number.isFinite(player.duration)) return;
+      const seconds = Math.floor(player.duration);
+      const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+      section.querySelector('#reel-duration').textContent = minutes + ':' + String(seconds % 60).padStart(2, '0');
+    }, { once: true });
+    player.src = source;
     trigger.onclick = () => {
-      if (!player.getAttribute('src')) player.src = source;
       dialog.showModal();
       void player.play().catch(() => {});
     };
@@ -113,7 +123,8 @@ async function loadShowreel() {
     for (const button of nav) button.addEventListener('click', () => {
       if (dialog.open) dialog.close();
     });
-    section.hidden = false;
+    section.hidden = filters.firstElementChild?.getAttribute('aria-pressed') === 'false';
+    grid.prepend(section);
   } catch {
     // The works and About remain available if the showreel cannot load.
   }
