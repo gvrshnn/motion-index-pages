@@ -1,0 +1,24 @@
+main{padding-block:26px 52px}
+h1{font-size:clamp(54px,9vw,116px);letter-spacing:-.08em;line-height:.95;margin:14px 0 24px}
+#login{max-width:400px}
+#status,#editor-status,.media-status{font:14px/1.5 'Courier New',monospace;overflow-wrap:anywhere}
+#status:empty,#editor-status:empty{display:none}
+.columns{display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,2fr);gap:clamp(18px,4vw,70px);border-top:1px solid #bebeb6;padding-top:24px}
+#projects{list-style:none;padding:0;margin:20px 0}
+#projects button{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:12px;padding:13px 10px;border:0;border-bottom:1px solid #bebeb6;background:none;text-align:left;overflow-wrap:anywhere}
+#projects button small{flex-shrink:0}
+#projects button[aria-current=true]{background:#e5e5dd}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{font-size:26px;font-weight:700;letter-spacing:-.04em;margin-bottom:12px}
+form label{display:grid;gap:7px;margin:0 0 14px;font-size:14px}
+input,textarea{width:100%;background:white;color:inherit;border:1px solid #bebeb6;padding:10px;font:inherit;min-width:0}
+textarea{resize:vertical}
+.inline{display:inline-flex;align-items:center;margin-left:12px}
+.inline input{width:auto}
+.primary,.quiet{padding:9px 15px;border:1px solid #181816;border-radius:20px;background:none}
+.primary{color:white;background:#181816}
+.danger{color:#8e2620;border-color:currentColor}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+progress{width:100%;margin-top:16px}
+:focus-visible{outline:2px solid #203bf1;outline-offset:3px}
+@media(max-width:680px){.columns{display:block}#editor{margin-top:24px}}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Кейсы — Motion Index</title>
+  <link rel="icon" href="../favicon.webp" type="image/webp">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../"><span class="mark" aria-hidden="true">✳</span>Motion Index</a>
+    <button id="logout" type="button" class="quiet" hidden>Выйти</button>
+  </header>
+  <main>
+    <h1>Кейсы</h1>
+    <p id="status" role="status">Загрузка…</p>
+    <form id="login" hidden>
+      <label>Почта<input required name="email" type="email" autocomplete="username"></label>
+      <label>Пароль<input required name="password" type="password" autocomplete="current-password"></label>
+      <button class="primary">Войти</button>
+    </form>
+    <section id="workspace" hidden>
+      <div class="columns">
+        <aside>
+          <button type="button" id="new" class="primary">Добавить кейс</button>
+          <ul id="projects" aria-label="Список кейсов"></ul>
+        </aside>
+        <form id="editor" hidden>
+          <fieldset>
+            <legend id="editor-title">Новый кейс</legend>
+            <label>Название<input name="title" required maxlength="120"></label>
+            <label>Категория<input name="category" maxlength="60" placeholder="Например, 2D"></label>
+            <label>Краткое описание<textarea name="summary" rows="2" maxlength="300"></textarea></label>
+            <label>Текст кейса<textarea name="description" rows="7" maxlength="20000"></textarea></label>
+            <label>Обложка<input name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"></label>
+            <div class="media-status" data-media="cover" hidden>
+              <a target="_blank" rel="noopener">Открыть обложку</a>
+              <label class="inline"><input name="removeCover" type="checkbox"> Убрать обложку</label>
+            </div>
+            <label>Видео MP4 или WebM<input name="video" type="file" accept="video/mp4,video/webm"></label>
+            <div class="media-status" data-media="video" hidden>
+              <a target="_blank" rel="noopener">Открыть видео</a>
+              <label class="inline"><input name="removeVideo" type="checkbox"> Убрать файл</label>
+            </div>
+            <label>Или прямая HTTPS-ссылка на видео<input name="videoUrl" type="url" placeholder="https://…/video.mp4"></label>
+            <div class="actions">
+              <button type="submit" class="primary" value="publish">Опубликовать</button>
+              <button type="submit" class="quiet" value="draft">Сохранить черновик</button>
+              <button id="delete" type="button" class="quiet danger" hidden>Удалить</button>
+            </div>
+            <progress id="progress" max="100" hidden aria-label="Загрузка файла"></progress>
+            <p id="editor-status" role="status"></p>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
