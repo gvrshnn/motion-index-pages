@@ -25,6 +25,7 @@ const reelFieldsQuery = 'video_path,video_url,published,revision';
 let reel = null;
 const aboutEditor = document.querySelector('#about-editor');
 const aboutFieldset = aboutEditor.querySelector('fieldset');
+const aboutTitle = aboutEditor.elements.title;
 const aboutBody = aboutEditor.elements.body;
 const aboutStatus = document.querySelector('#about-status');
 const aboutTable = () => client.from('portfolio_about');
@@ -302,8 +303,9 @@ async function cleanMedia(paths) {
 
 async function loadAbout() {
   try {
-    const record = checked(await aboutTable().select('body,revision').eq('id', 1).single());
+    const record = checked(await aboutTable().select('title,body,revision').eq('id', 1).single());
     aboutRevision = record.revision;
+    aboutTitle.value = record.title;
     aboutBody.value = record.body;
     aboutFieldset.disabled = busy;
     aboutStatus.textContent = '';
@@ -315,24 +317,26 @@ async function loadAbout() {
 aboutEditor.addEventListener('submit', async event => {
   event.preventDefault();
   if (busy || aboutRevision === null) return;
+  const title = aboutTitle.value.trim();
   const body = aboutBody.value.trim();
-  if (!body) {
-    aboutStatus.textContent = 'Введите текст раздела About.';
+  if (!title || !body) {
+    aboutStatus.textContent = 'Введите название и текст раздела About.';
     return;
   }
 
   setBusy(true);
   aboutStatus.textContent = 'Сохранение…';
   try {
-    const saved = checked(await aboutTable().update({ body, revision: aboutRevision + 1 })
+    const saved = checked(await aboutTable().update({ title, body, revision: aboutRevision + 1 })
       .eq('id', 1).eq('revision', aboutRevision).select('revision').maybeSingle());
     if (!saved) {
       const latest = checked(await aboutTable().select('revision').eq('id', 1).single());
       aboutRevision = latest.revision;
-      aboutStatus.textContent = 'About изменился в другой вкладке. Ваш текст сохранён в поле. Нажмите ещё раз, чтобы заменить опубликованную версию.';
+      aboutStatus.textContent = 'About изменился в другой вкладке. Ваши правки остались в форме. Нажмите ещё раз, чтобы заменить опубликованную версию.';
       return;
     }
     aboutRevision = saved.revision;
+    aboutTitle.value = title;
     aboutBody.value = body;
     aboutStatus.textContent = 'Изменения опубликованы.';
   } catch (error) {

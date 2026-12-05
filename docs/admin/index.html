@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex">
   <title>Кейсы — Motion Index</title>
   <link rel="icon" href="../favicon.webp" type="image/webp">
-  <link rel="stylesheet" href="./admin.css">
+  <link rel="stylesheet" href="./admin.css?v=about-title">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script type="module" src="./admin.js?v=about-editor"></script>
+  <script type="module" src="./admin.js?v=about-title"></script>
 <script>
       (() => {
         const key = 'motion-index-theme';
@@ -89,6 +89,7 @@
         <summary>About</summary>
         <form id="about-editor" class="settings-editor">
           <fieldset disabled>
+            <label>Название на витрине<input name="title" maxlength="60" required></label>
             <label>Текст раздела About<textarea name="body" rows="7" maxlength="4000" required></textarea></label>
             <div class="actions"><button type="submit" class="primary">Сохранить About</button></div>
           </fieldset>
