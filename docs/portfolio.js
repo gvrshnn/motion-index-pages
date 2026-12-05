@@ -1,6 +1,7 @@
 import { categories, checked, client, httpsUrl, make, mediaLinks } from './data.js';
 
 const work = document.querySelector('#work');
+const workIntro = document.querySelector('#work-intro');
 const about = document.querySelector('#about');
 const grid = work.querySelector('.grid');
 const filters = work.querySelector('.filters');
@@ -12,8 +13,7 @@ function show(view) {
   const showingWork = view === 'work';
   work.hidden = !showingWork;
   about.hidden = showingWork;
-  document.querySelector('#work-title').hidden = !showingWork;
-  document.querySelector('#about-title').hidden = showingWork;
+  workIntro.hidden = !showingWork;
   note.hidden = !showingWork || !note.textContent;
   for (const button of nav) button.setAttribute('aria-pressed', button.dataset.view === view);
 }
@@ -148,7 +148,6 @@ async function loadAbout() {
   try {
     const record = checked(await client.from('portfolio_about').select('title,body').eq('id', 1).single());
     document.querySelector('#about-title').textContent = record.title;
-    document.querySelector('nav button[data-view="about"]').textContent = record.title;
     document.querySelector('#about-copy').textContent = record.body;
   } catch {
     // Keep the text provided by the page if Supabase is unavailable.
