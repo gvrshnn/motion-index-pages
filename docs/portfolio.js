@@ -1,3 +1,4 @@
+import { makeInteractiveTitle } from './title-letters.js';
 import { reveal, revealOnScroll } from './motion.js';
 import { contactHref } from './contact-link.js';
 import { categories, checked, client, httpsUrl, make, mediaLinks } from './data.js';
@@ -27,23 +28,8 @@ const workHeading = workIntro.querySelector('h1');
 const workTitle = document.querySelector('#work-title');
 reveal(workHeading, { heading: true });
 
-const titleMotion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
-workHeading.addEventListener('pointermove', event => {
-  if (!titleMotion.matches || event.pointerType !== 'mouse') return;
-  const bounds = workHeading.getBoundingClientRect();
-  const x = (event.clientX - bounds.left) / bounds.width - .5;
-  const y = (event.clientY - bounds.top) / bounds.height - .5;
-  workTitle.style.setProperty('--title-shift-x', (x * 18).toFixed(2) + 'px');
-  workTitle.style.setProperty('--title-shift-y', (y * 14).toFixed(2) + 'px');
-  workTitle.style.setProperty('--title-angle', (x * 1.4).toFixed(2) + 'deg');
-});
-function resetTitleMotion() {
-  workTitle.style.removeProperty('--title-shift-x');
-  workTitle.style.removeProperty('--title-shift-y');
-  workTitle.style.removeProperty('--title-angle');
-}
-workHeading.addEventListener('pointerleave', resetTitleMotion);
-titleMotion.addEventListener('change', resetTitleMotion);
+const setWorkTitle = makeInteractiveTitle(workHeading, workTitle);
+setWorkTitle(workTitle.innerText.trim());
 
 function renderTile(project, index, cover) {
   const tile = make(grid, 'figure', '', 'tile');
@@ -189,7 +175,7 @@ async function loadHome() {
   try {
     const home = checked(await client.from('portfolio_home')
       .select('headline,contact_intro,contacts').eq('id', 1).single());
-    document.querySelector('#work-title').textContent = home.headline;
+    setWorkTitle(home.headline);
     const block = document.querySelector('#home-contacts');
     const intro = block.querySelector('#contact-intro');
     const links = block.querySelector('#contact-links');

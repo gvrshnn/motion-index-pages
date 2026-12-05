@@ -55,13 +55,6 @@
     translate: 4px 0;
   }
   @media (hover: hover) and (pointer: fine) {
-    #work-title {
-      display: inline-block;
-      translate: var(--title-shift-x, 0) var(--title-shift-y, 0);
-      rotate: var(--title-angle, 0deg);
-      transition: translate 480ms cubic-bezier(.22, 1, .36, 1),
-        rotate 480ms cubic-bezier(.22, 1, .36, 1);
-    }
     :is(nav button[data-view], .filters button, .theme-toggle, .player-bar button):hover {
       translate: 0 -2px;
     }
@@ -84,4 +77,19 @@
       transition-delay: 65ms;
     }
   }
+}
+
+.title-word,
+.title-letter {
+  display: inline-block;
+}
+.title-letter {
+  position: relative;
+}
+.title-letter > span { display: block; }
+.title-letter-next {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
 }
