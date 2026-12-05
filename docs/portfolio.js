@@ -1,3 +1,4 @@
+import { contactHref } from './contact-link.js';
 import { categories, checked, client, httpsUrl, make, mediaLinks } from './data.js';
 
 const work = document.querySelector('#work');
@@ -6,7 +7,6 @@ const about = document.querySelector('#about');
 const grid = work.querySelector('.grid');
 const filters = work.querySelector('.filters');
 const status = work.querySelector('[role=status]');
-const note = document.querySelector('#note');
 const nav = document.querySelectorAll('nav button[data-view]');
 
 function show(view) {
@@ -14,7 +14,6 @@ function show(view) {
   work.hidden = !showingWork;
   about.hidden = showingWork;
   workIntro.hidden = !showingWork;
-  note.hidden = !showingWork || !note.textContent;
   for (const button of nav) button.setAttribute('aria-pressed', button.dataset.view === view);
 }
 for (const button of nav) button.onclick = () => show(button.dataset.view);
@@ -79,7 +78,6 @@ async function loadWork() {
     projects.forEach((project, index) => renderTile(project, index, covers.get(project.cover_path)));
     renderFilters([...new Set(projects.flatMap(project => categories(project.category)))].sort());
     status.textContent = projects.length ? '' : 'Пока нет опубликованных кейсов.';
-    if (projects.length) note.textContent = 'PROJECT INDEX / 01–' + String(projects.length).padStart(2, '0');
     show(document.querySelector('[aria-pressed=true][data-view]')?.dataset.view || 'work');
   } catch {
     status.textContent = 'Не удалось загрузить работы. Обновите страницу, чтобы повторить.';
@@ -155,3 +153,26 @@ async function loadAbout() {
 }
 
 void loadAbout();
+
+async function loadHome() {
+  try {
+    const home = checked(await client.from('portfolio_home')
+      .select('headline,contact_intro,contacts').eq('id', 1).single());
+    document.querySelector('#work-title').textContent = home.headline;
+    const block = document.querySelector('#home-contacts');
+    const intro = block.querySelector('#contact-intro');
+    const links = block.querySelector('#contact-links');
+    intro.textContent = home.contact_intro;
+    intro.hidden = !home.contact_intro;
+    for (const contact of home.contacts) {
+      const href = contactHref(contact?.href);
+      if (!href || typeof contact.label !== 'string' || !contact.label.trim()) continue;
+      make(make(links, 'li'), 'a', contact.label).href = href;
+    }
+    block.hidden = intro.hidden && !links.childElementCount;
+  } catch {
+    // The default heading stays visible if the settings cannot load.
+  }
+}
+
+void loadHome();

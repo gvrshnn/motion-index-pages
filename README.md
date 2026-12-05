@@ -13,9 +13,11 @@
 
 В разделе «About» можно изменить название раздела на витрине и отредактировать текст о себе. Изменения публикуются сразу после сохранения.
 
+В разделе «Главная» можно изменить заголовок, добавить призыв над контактами и сохранить ссылки HTTPS, `mailto:` или `tel:`.
+
 ## Настройка нового проекта
 
-1. Выполните `supabase/portfolio.sql`, затем `supabase/blocks.sql`, `supabase/showreel.sql`, `supabase/about.sql` и `supabase/about_title.sql`.
+1. Выполните `supabase/portfolio.sql`, затем `supabase/blocks.sql`, `supabase/showreel.sql`, `supabase/about.sql` `supabase/about_title.sql` и `supabase/home.sql`.
 2. Внесите почту администратора в `portfolio_private.admin_emails` из SQL Editor.
 3. Укажите Project URL и publishable key в `docs/config.js`.
 4. Укажите URL админки в настройках перенаправления Supabase Auth.

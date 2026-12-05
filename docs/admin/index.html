@@ -8,7 +8,7 @@
   <link rel="icon" href="../favicon.webp" type="image/webp">
   <link rel="stylesheet" href="./admin.css?v=about-title">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
-  <script type="module" src="./admin.js?v=about-title"></script>
+  <script type="module" src="./admin.js?v=home-contacts"></script>
 <script>
       (() => {
         const key = 'motion-index-theme';
@@ -71,6 +71,29 @@
       <div class="login-actions"><button class="primary">Войти</button><button type="button" id="first-login" class="quiet">Первый вход</button></div>
     </form>
     <section id="workspace" hidden>
+      <details class="settings" id="home-settings">
+        <summary>Главная</summary>
+        <form id="home-editor" class="settings-editor">
+          <fieldset disabled>
+            <label>Заголовок на главной<textarea name="headline" rows="2" maxlength="120" required></textarea></label>
+            <label>Призыв над контактами<input name="contactIntro" maxlength="120" placeholder="Например, «Обсудим проект?»"></label>
+            <div class="block-heading">
+              <h2>Контакты</h2>
+              <button type="button" class="quiet" id="add-contact">Добавить контакт</button>
+            </div>
+            <div id="home-contact-fields"></div>
+            <div class="actions"><button type="submit" class="primary">Сохранить главную</button></div>
+          </fieldset>
+          <p id="home-status" role="status"></p>
+        </form>
+        <template id="home-contact-template">
+          <div class="block">
+            <label>Подпись ссылки<input data-contact-label maxlength="80" placeholder="Telegram"></label>
+            <label>Адрес<input data-contact-href maxlength="2048" placeholder="https://…, mailto:… или tel:…"></label>
+            <button type="button" class="quiet" data-remove-contact>Убрать контакт</button>
+          </div>
+        </template>
+      </details>
       <details class="settings" id="showreel-settings">
         <summary>Шоурил</summary>
         <form id="showreel-editor" class="settings-editor">

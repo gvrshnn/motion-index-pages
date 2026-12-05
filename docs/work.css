@@ -97,3 +97,20 @@
 @media (max-width: 760px) {
   #about-copy { margin-left: 0; }
 }
+
+#work-intro { align-items: center; }
+#work-title { white-space: pre-line; overflow-wrap: anywhere; }
+#work-intro .work-heading { min-width: 0; }
+.home-contacts {
+  flex: 0 0 clamp(155px, 16vw, 260px);
+  font: clamp(14px, 1.15vw, 20px)/1.4 Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
+}
+.home-contacts p { margin: 0 0 12px; }
+.home-contacts ul { margin: 0; padding: 0; list-style: none; }
+.home-contacts li + li { margin-top: 8px; }
+.home-contacts a { text-underline-offset: .2em; }
+.home-contacts a:hover { color: var(--accent); }
+@media (max-width: 700px) {
+  .home-contacts { margin-top: 24px; }
+}

@@ -1,3 +1,4 @@
+import { contactHref } from '../contact-link.js';
 import { bucketName, caseFields, checked, client, ensureAdmin, httpsUrl, media, mediaLinks } from '../data.js';
 import { supabaseUrl } from '../config.js';
 
@@ -30,6 +31,15 @@ const aboutBody = aboutEditor.elements.body;
 const aboutStatus = document.querySelector('#about-status');
 const aboutTable = () => client.from('portfolio_about');
 let aboutRevision = null;
+const homeEditor = document.querySelector('#home-editor');
+const homeFieldset = homeEditor.querySelector('fieldset');
+const homeStatus = document.querySelector('#home-status');
+const contactFields = document.querySelector('#home-contact-fields');
+const contactTemplate = document.querySelector('#home-contact-template');
+const addContact = document.querySelector('#add-contact');
+const homeTable = () => client.from('portfolio_home');
+const maxContacts = 12;
+let homeRevision = null;
 const blocksList = document.querySelector('#blocks');
 const blockTemplate = document.querySelector('#block-template');
 const addBlockButton = document.querySelector('#add-block');
@@ -50,6 +60,7 @@ function setBusy(value) {
   editor.querySelector('fieldset').disabled = value;
   reelFieldset.disabled = value || !reel;
   aboutFieldset.disabled = value || aboutRevision === null;
+  homeFieldset.disabled = value || homeRevision === null;
   addCase.disabled = logout.disabled = value;
   for (const button of projectList.querySelectorAll('button')) button.disabled = value;
 }
@@ -134,7 +145,7 @@ async function initialize() {
     }
     login.hidden = true;
     logout.hidden = workspace.hidden = false;
-    await Promise.all([loadProjects(), loadReel(), loadAbout()]);
+    await Promise.all([loadProjects(), loadReel(), loadAbout(), loadHome()]);
   } catch (error) {
     status.textContent = error.message || 'Не удалось открыть админку.';
   }
@@ -300,6 +311,87 @@ async function cleanMedia(paths) {
     return ' Файлы предыдущей версии остались в хранилище.';
   }
 }
+
+function appendContact(contact = {}) {
+  const row = contactTemplate.content.firstElementChild.cloneNode(true);
+  row.querySelector('[data-contact-label]').value = contact.label || '';
+  row.querySelector('[data-contact-href]').value = contact.href || '';
+  row.querySelector('[data-remove-contact]').onclick = () => {
+    row.remove();
+    addContact.disabled = false;
+  };
+  contactFields.append(row);
+  addContact.disabled = contactFields.childElementCount >= maxContacts;
+  return row;
+}
+
+addContact.onclick = () => {
+  if (contactFields.childElementCount >= maxContacts) return;
+  appendContact().querySelector('[data-contact-label]').focus();
+};
+
+async function loadHome() {
+  try {
+    const home = checked(await homeTable().select('headline,contact_intro,contacts,revision').eq('id', 1).single());
+    homeEditor.elements.headline.value = home.headline;
+    homeEditor.elements.contactIntro.value = home.contact_intro;
+    contactFields.replaceChildren();
+    addContact.disabled = false;
+    for (const contact of home.contacts) appendContact(contact);
+    homeRevision = home.revision;
+    homeFieldset.disabled = busy;
+    homeStatus.textContent = '';
+  } catch {
+    homeStatus.textContent = 'Не удалось загрузить настройки главной. Обновите страницу.';
+  }
+}
+
+homeEditor.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || homeRevision === null) return;
+  const headline = homeEditor.elements.headline.value.trim();
+  const contactIntro = homeEditor.elements.contactIntro.value.trim();
+  const contacts = [];
+
+  if (!headline) {
+    homeStatus.textContent = 'Введите заголовок.';
+    return;
+  }
+  for (const row of contactFields.children) {
+    const labelField = row.querySelector('[data-contact-label]');
+    const hrefField = row.querySelector('[data-contact-href]');
+    const label = labelField.value.trim();
+    const address = hrefField.value.trim();
+    if (!label && !address) continue;
+    const href = contactHref(address);
+    if (!label || !href) {
+      homeStatus.textContent = 'Для каждого контакта укажите подпись и адрес HTTPS, mailto: или tel:.';
+      (label ? hrefField : labelField).focus();
+      return;
+    }
+    contacts.push({ label, href });
+  }
+
+  setBusy(true);
+  homeStatus.textContent = 'Сохранение…';
+  try {
+    const record = { headline, contact_intro: contactIntro, contacts, revision: homeRevision + 1 };
+    const saved = checked(await homeTable().update(record).eq('id', 1)
+      .eq('revision', homeRevision).select('revision').maybeSingle());
+    if (!saved) {
+      const latest = checked(await homeTable().select('revision').eq('id', 1).single());
+      homeRevision = latest.revision;
+      homeStatus.textContent = 'Главная изменилась в другой вкладке. Ваши правки остались в форме. Нажмите ещё раз, чтобы заменить опубликованную версию.';
+      return;
+    }
+    homeRevision = saved.revision;
+    homeStatus.textContent = 'Изменения опубликованы.';
+  } catch (error) {
+    homeStatus.textContent = error.message || 'Не удалось сохранить главную.';
+  } finally {
+    setBusy(false);
+  }
+});
 
 async function loadAbout() {
   try {
