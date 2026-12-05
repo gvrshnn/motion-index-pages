@@ -1,3 +1,4 @@
+import { reveal, revealOnScroll } from './motion.js';
 import { categories, caseFields, checked, client, httpsUrl, make, mediaLinks } from './data.js';
 
 const status = document.querySelector('[role=status]');
@@ -40,18 +41,23 @@ async function loadCase() {
     description.textContent = project.description || project.summary;
     description.hidden = !description.textContent;
     document.title = project.title + ' — German Vershinin';
+    reveal(document.querySelector('h1'), { heading: true });
+    if (!description.hidden) reveal(description, { delay: 100 });
 
     const paths = [project.cover_path, project.video_path, ...project.blocks.map(block => block.path)];
     const urls = await mediaLinks(paths).catch(() => new Map());
     const cover = urls.get(project.cover_path);
     const video = urls.get(project.video_path) || httpsUrl(project.video_url);
-    renderMedia(document.querySelector('.hero'), video || cover, video ? 'video' : 'image', project.title, cover);
+    const hero = document.querySelector('.hero');
+    renderMedia(hero, video || cover, video ? 'video' : 'image', project.title, cover);
+    if (hero.childElementCount) revealOnScroll(hero);
     for (const entry of project.blocks) {
       const section = make(document.querySelector('.case-blocks'), 'section');
       make(section, 'h2', entry.title);
       const content = make(section, 'div');
       if (entry.text) make(content, 'p', entry.text, 'copy');
       renderMedia(content, urls.get(entry.path), entry.kind, entry.title);
+      revealOnScroll(section);
     }
     status.textContent = paths.some(path => path && !urls.has(path)) ? 'Часть медиа сейчас недоступна.' : '';
   } catch {

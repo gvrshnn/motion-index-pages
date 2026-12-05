@@ -1,3 +1,4 @@
+import { reveal, revealOnScroll } from './motion.js';
 import { contactHref } from './contact-link.js';
 import { categories, checked, client, httpsUrl, make, mediaLinks } from './data.js';
 
@@ -11,12 +12,18 @@ const nav = document.querySelectorAll('nav button[data-view]');
 
 function show(view) {
   const showingWork = view === 'work';
+  const enteringAbout = !showingWork && about.hidden;
   work.hidden = !showingWork;
   about.hidden = showingWork;
+  if (enteringAbout) {
+    reveal(about.querySelector('h1'), { heading: true });
+    reveal(about.querySelector('#about-copy'), { delay: 110 });
+  }
   workIntro.hidden = !showingWork;
   for (const button of nav) button.setAttribute('aria-pressed', button.dataset.view === view);
 }
 for (const button of nav) button.onclick = () => show(button.dataset.view);
+reveal(document.querySelector('#work-intro h1'), { heading: true });
 
 function renderTile(project, index, cover) {
   const tile = make(grid, 'figure', '', 'tile');
@@ -47,6 +54,7 @@ function renderTile(project, index, cover) {
   link.href = './case/?id=' + encodeURIComponent(project.id);
   link.setAttribute('aria-label', project.title + ' — открыть проект');
   if (project.summary) link.setAttribute('aria-describedby', 'teaser-' + project.id);
+  revealOnScroll(tile);
 }
 
 function renderFilters(values) {
@@ -135,6 +143,7 @@ async function loadShowreel() {
     });
     section.hidden = filters.firstElementChild?.getAttribute('aria-pressed') === 'false';
     grid.prepend(section);
+    revealOnScroll(section);
   } catch {
     // The works and About remain available if the showreel cannot load.
   }
@@ -170,6 +179,7 @@ async function loadHome() {
       make(make(links, 'li'), 'a', contact.label).href = href;
     }
     block.hidden = intro.hidden && !links.childElementCount;
+    if (!block.hidden) reveal(block, { delay: 75 });
   } catch {
     // The default heading stays visible if the settings cannot load.
   }
