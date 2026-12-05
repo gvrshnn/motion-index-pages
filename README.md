@@ -11,9 +11,11 @@
 
 В разделе «Шоурил» загрузите видео (MP4 или WebM до 50 МБ) или укажите прямую HTTPS-ссылку на видео. Включите «Показывать на главной» и сохраните. Первые четыре секунды видео зацикливаются при наведении на карточку. Снятие флажка скрывает шоурил.
 
+В разделе «About» можно отредактировать текст о себе. Изменения публикуются сразу после сохранения.
+
 ## Настройка нового проекта
 
-1. Выполните `supabase/portfolio.sql`, затем `supabase/blocks.sql` и `supabase/showreel.sql`.
+1. Выполните `supabase/portfolio.sql`, затем `supabase/blocks.sql` затем `supabase/showreel.sql` и `supabase/about.sql`.
 2. Внесите почту администратора в `portfolio_private.admin_emails` из SQL Editor.
 3. Укажите Project URL и publishable key в `docs/config.js`.
 4. Укажите URL админки в настройках перенаправления Supabase Auth.

@@ -23,6 +23,12 @@ const reelFieldset = reelEditor.querySelector('fieldset');
 const reelTable = () => client.from('portfolio_showreel');
 const reelFieldsQuery = 'video_path,video_url,published,revision';
 let reel = null;
+const aboutEditor = document.querySelector('#about-editor');
+const aboutFieldset = aboutEditor.querySelector('fieldset');
+const aboutBody = aboutEditor.elements.body;
+const aboutStatus = document.querySelector('#about-status');
+const aboutTable = () => client.from('portfolio_about');
+let aboutRevision = null;
 const blocksList = document.querySelector('#blocks');
 const blockTemplate = document.querySelector('#block-template');
 const addBlockButton = document.querySelector('#add-block');
@@ -42,6 +48,7 @@ function setBusy(value) {
   busy = value;
   editor.querySelector('fieldset').disabled = value;
   reelFieldset.disabled = value || !reel;
+  aboutFieldset.disabled = value || aboutRevision === null;
   addCase.disabled = logout.disabled = value;
   for (const button of projectList.querySelectorAll('button')) button.disabled = value;
 }
@@ -126,7 +133,7 @@ async function initialize() {
     }
     login.hidden = true;
     logout.hidden = workspace.hidden = false;
-    await Promise.all([loadProjects(), loadReel()]);
+    await Promise.all([loadProjects(), loadReel(), loadAbout()]);
   } catch (error) {
     status.textContent = error.message || 'Не удалось открыть админку.';
   }
@@ -292,6 +299,48 @@ async function cleanMedia(paths) {
     return ' Файлы предыдущей версии остались в хранилище.';
   }
 }
+
+async function loadAbout() {
+  try {
+    const record = checked(await aboutTable().select('body,revision').eq('id', 1).single());
+    aboutRevision = record.revision;
+    aboutBody.value = record.body;
+    aboutFieldset.disabled = busy;
+    aboutStatus.textContent = '';
+  } catch {
+    aboutStatus.textContent = 'Не удалось загрузить About. Обновите страницу.';
+  }
+}
+
+aboutEditor.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (busy || aboutRevision === null) return;
+  const body = aboutBody.value.trim();
+  if (!body) {
+    aboutStatus.textContent = 'Введите текст раздела About.';
+    return;
+  }
+
+  setBusy(true);
+  aboutStatus.textContent = 'Сохранение…';
+  try {
+    const saved = checked(await aboutTable().update({ body, revision: aboutRevision + 1 })
+      .eq('id', 1).eq('revision', aboutRevision).select('revision').maybeSingle());
+    if (!saved) {
+      const latest = checked(await aboutTable().select('revision').eq('id', 1).single());
+      aboutRevision = latest.revision;
+      aboutStatus.textContent = 'About изменился в другой вкладке. Ваш текст сохранён в поле. Нажмите ещё раз, чтобы заменить опубликованную версию.';
+      return;
+    }
+    aboutRevision = saved.revision;
+    aboutBody.value = body;
+    aboutStatus.textContent = 'Изменения опубликованы.';
+  } catch (error) {
+    aboutStatus.textContent = error.message || 'Не удалось сохранить About.';
+  } finally {
+    setBusy(false);
+  }
+});
 
 function renderReel(record) {
   reel = record;

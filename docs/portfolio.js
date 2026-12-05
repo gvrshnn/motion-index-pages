@@ -143,3 +143,14 @@ async function loadShowreel() {
 }
 
 void loadShowreel();
+
+async function loadAbout() {
+  try {
+    const record = checked(await client.from('portfolio_about').select('body').eq('id', 1).single());
+    document.querySelector('#about-copy').textContent = record.body;
+  } catch {
+    // Keep the text provided by the page if Supabase is unavailable.
+  }
+}
+
+void loadAbout();
